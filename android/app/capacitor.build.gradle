@@ -10,8 +10,11 @@ android {
 apply from: "../capacitor-cordova-android-plugins/cordova.variables.gradle"
 dependencies {
     implementation project(':capacitor-firebase-authentication')
+    implementation project(':capacitor-camera')
+    implementation project(':capacitor-local-notifications')
     implementation project(':capacitor-preferences')
     implementation project(':capawesome-capacitor-app-shortcuts')
+    implementation project(':capgo-capacitor-speech-recognition')
 
 }
 

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { AppShortcuts } from '@capawesome/capacitor-app-shortcuts';
 import BottomNav, { type Tab } from './components/BottomNav';
+import FloatingActionMenu from './components/FloatingActionMenu';
 import HomeView from './components/HomeView';
 import MonthSelector from './components/MonthSelector';
 import TransactionModal from './components/TransactionModal';
@@ -10,8 +11,9 @@ import { useFinance } from './hooks/useFinance';
 
 const AnalysisView = lazy(() => import('./components/AnalysisView'));
 const SettingsView = lazy(() => import('./components/SettingsView'));
+const GoalsDebtsView = lazy(() => import('./components/GoalsDebtsView'));
 
-const TITLES: Record<Tab, string> = { inicio: 'Resumen', analisis: 'Movimientos', ajustes: 'Configuración' };
+const TITLES: Record<Tab, string> = { inicio: 'Resumen', analisis: 'Movimientos', metas: 'Plan', ajustes: 'Configuración' };
 
 const Spinner = () => (
   <div className="flex min-h-dvh items-center justify-center bg-zinc-50 dark:bg-zinc-950">
@@ -49,11 +51,13 @@ function Shell({ uid, name, email, photoURL, onLogout }: ShellProps) {
   const [activeTab, setActiveTab] = useState<Tab>('inicio');
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState<'expense' | 'income'>('expense');
+  const [captureMode, setCaptureMode] = useState<'voice' | 'receipt' | null>(null);
   const [error, setError] = useState('');
+  const openTransaction = (capture: 'voice' | 'receipt' | null = null) => { setModalType('expense'); setCaptureMode(capture); setModalOpen(true); };
 
   useEffect(() => {
     const trigger = (type: string) => {
-      if (type === 'expense' || type === 'income') { setModalType(type); setModalOpen(true); }
+      if (type === 'expense' || type === 'income') { setModalType(type); setCaptureMode(null); setModalOpen(true); }
     };
     const w = window as unknown as { __FIIN_QUICK_ACTION__?: string };
     if (w.__FIIN_QUICK_ACTION__) { trigger(w.__FIIN_QUICK_ACTION__); w.__FIIN_QUICK_ACTION__ = undefined; }
@@ -76,13 +80,17 @@ function Shell({ uid, name, email, photoURL, onLogout }: ShellProps) {
 
   if (finance.loading) return <Spinner />;
 
+  const goalsSaved = finance.goals.reduce((sum, goal) => sum + goal.currentAmount, 0);
+  const debtsPending = finance.debts.filter((debt) => debt.status === 'pending')
+    .reduce((sum, debt) => sum + Math.max(0, debt.totalAmount - debt.paidAmount), 0);
+
   return (
     <div className="min-h-dvh bg-zinc-50 text-zinc-900 transition-colors dark:bg-zinc-950 dark:text-zinc-100">
       <header className="sticky top-0 z-30 border-b border-zinc-200 bg-zinc-50/90 px-4 pb-3 pt-3 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90">
         <div className="mx-auto max-w-md">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Hola, {name.split(' ')[0]}</p>
           <h1 className="text-lg font-semibold">{TITLES[activeTab]}</h1>
-          {activeTab !== 'ajustes' && (
+          {(activeTab === 'inicio' || activeTab === 'analisis') && (
             <MonthSelector selectedDate={finance.selectedDate} isCurrentMonth={finance.isCurrentMonth}
               onPrev={finance.prevMonth} onNext={finance.nextMonth} />
           )}
@@ -100,12 +108,22 @@ function Shell({ uid, name, email, photoURL, onLogout }: ShellProps) {
             monthlyTransactions={finance.monthlyTransactions}
             weeklyBudget={finance.currentWeeklyBudget}
             monthlyBudget={finance.currentMonthlyBudget}
+            goalsSaved={goalsSaved} debtsPending={debtsPending} recurringExpenses={finance.recurringExpenses}
+            onOpenPlan={() => setActiveTab('metas')}
             onEditLimits={() => setActiveTab('ajustes')} />
         )}
         {activeTab === 'analisis' && (
           <Suspense fallback={null}>
             <AnalysisView transactions={finance.monthlyTransactions} annualTransactions={finance.annualTransactions}
               accounts={finance.accounts} year={finance.selectedDate.getFullYear()} onRemove={handleRemove} />
+          </Suspense>
+        )}
+        {activeTab === 'metas' && (
+          <Suspense fallback={null}>
+            <GoalsDebtsView goals={finance.goals} debts={finance.debts} accounts={finance.accounts}
+              addGoal={finance.addGoal} editGoal={finance.editGoal} removeGoal={finance.removeGoal} contributeToGoal={finance.contributeToGoal}
+              addDebt={finance.addDebt} editDebt={finance.editDebt} removeDebt={finance.removeDebt} payDebt={finance.payDebt}
+              recurringExpenses={finance.recurringExpenses} addRecurringExpense={finance.addRecurringExpense} updateRecurringExpense={finance.updateRecurringExpense} deleteRecurringExpense={finance.deleteRecurringExpense} payRecurringExpense={finance.payRecurringExpense} />
           </Suspense>
         )}
         {activeTab === 'ajustes' && (
@@ -122,15 +140,12 @@ function Shell({ uid, name, email, photoURL, onLogout }: ShellProps) {
         )}
       </main>
 
-      {activeTab !== 'ajustes' && (
-        <button type="button" onClick={() => { setModalType('expense'); setModalOpen(true); }} aria-label="Nueva transacción"
-          className="fixed bottom-20 right-5 z-40 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 text-3xl font-light text-white shadow-lg shadow-emerald-500/25 active:scale-95">
-          +
-        </button>
+      {(activeTab === 'inicio' || activeTab === 'analisis') && (
+        <FloatingActionMenu onManual={() => openTransaction()} onVoice={() => openTransaction('voice')} onReceipt={() => openTransaction('receipt')} />
       )}
 
       <BottomNav activeTab={activeTab} onChange={setActiveTab} />
-      <TransactionModal open={modalOpen} initialType={modalType} accounts={finance.accounts} onClose={() => setModalOpen(false)} onSave={finance.createTransaction} />
+      <TransactionModal open={modalOpen} initialType={modalType} captureMode={captureMode} accounts={finance.accounts} onClose={() => { setModalOpen(false); setCaptureMode(null); }} onSave={finance.createTransaction} />
     </div>
   );
 }

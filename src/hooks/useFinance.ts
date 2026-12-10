@@ -11,34 +11,31 @@ import {
   subscribeAccounts, updateAccount, type NewAccount,
 } from '../services/accountService';
 import { getMonthRange, getWeekRange, isDateInRange } from '../utils/dateUtils';
+import { scheduleDebtReminders, scheduleRecurringReminders } from '../services/notificationService';
+import { useGoalsDebts } from './useGoalsDebts';
+import { useRecurringExpenses } from './useRecurringExpenses';
 
 export interface PeriodStats {
   spent: number; limit: number; remaining: number;
-  percentage: number; isWarning: boolean; isOver: boolean;
+  percentage: number; isWarning: boolean; isOver: boolean; pendingFixedTotal?: number;
 }
 
-const toDateKey = (date: Date): string =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const toDateKey = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-const addMonths = (date: Date, delta: number): Date =>
-  new Date(date.getFullYear(), date.getMonth() + delta, 1);
+const addMonths = (date: Date, delta: number): Date => new Date(date.getFullYear(), date.getMonth() + delta, 1);
 
 const pickBudget = (budgets: Budget[], period: BudgetPeriod, todayKey: string): Budget | undefined => {
-  const candidates = budgets
-    .filter((b) => b.period === period)
-    .sort((a, b) => b.startDate.localeCompare(a.startDate));
+  const candidates = budgets.filter((b) => b.period === period).sort((a, b) => b.startDate.localeCompare(a.startDate));
   return candidates.find((b) => b.startDate <= todayKey) ?? candidates[0];
 };
 
 const toStats = (transactions: Transaction[], budget?: Budget): PeriodStats => {
   const spent = transactions.reduce((tot, tx) => (tx.type === 'expense' ? tot + tx.amount : tot), 0);
   const limit = budget?.limitAmount ?? 0;
-  const percentage = limit > 0 ? (spent / limit) * 100 : 0;
-  return { spent, limit, remaining: limit - spent, percentage, isWarning: percentage >= 80, isOver: percentage > 100 };
+  return { spent, limit, remaining: limit - spent, percentage: limit > 0 ? (spent / limit) * 100 : 0, isWarning: limit > 0 && spent / limit >= 0.8, isOver: limit > 0 && spent > limit };
 };
 
-const incomeOf = (txs: Transaction[]): number =>
-  txs.reduce((tot, tx) => (tx.type === 'income' ? tot + tx.amount : tot), 0);
+const incomeOf = (txs: Transaction[]): number => txs.reduce((tot, tx) => (tx.type === 'income' ? tot + tx.amount : tot), 0);
 
 export function useFinance(uid: string | null) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -46,6 +43,10 @@ export function useFinance(uid: string | null) {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState<boolean>(Boolean(uid));
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
+  const goalsDebts = useGoalsDebts(uid);
+  const recurring = useRecurringExpenses(uid);
+  useEffect(() => { void scheduleDebtReminders(goalsDebts.debts).catch(() => undefined); }, [goalsDebts.debts]);
+  useEffect(() => { void scheduleRecurringReminders(recurring.recurringExpenses).catch(() => undefined); }, [recurring.recurringExpenses]);
 
   useEffect(() => {
     if (!uid) {
@@ -67,9 +68,9 @@ export function useFinance(uid: string | null) {
     return () => { active = false; unsubTx(); unsubBg(); unsubAc(); };
   }, [uid]);
 
-  const todayKey = toDateKey(new Date());
-  const selectedKey = toDateKey(selectedDate);
+  const todayKey = toDateKey(new Date()); const selectedKey = toDateKey(selectedDate);
   const yearStr = String(selectedDate.getFullYear());
+  const pendingFixedTotal = recurring.recurringExpenses.filter((e) => e.active && e.lastPaidMonth !== selectedKey.slice(0, 7)).reduce((s, e) => s + e.amount, 0);
 
   const weeklyTransactions = useMemo(() => {
     const { start, end } = getWeekRange();
@@ -92,7 +93,16 @@ export function useFinance(uid: string | null) {
   const currentMonthlyBudget = useMemo(() => pickBudget(budgets, 'monthly', selectedKey), [budgets, selectedKey]);
 
   const weeklyStats = useMemo(() => toStats(weeklyTransactions, currentWeeklyBudget), [weeklyTransactions, currentWeeklyBudget]);
-  const monthlyStats = useMemo(() => toStats(monthlyTransactions, currentMonthlyBudget), [monthlyTransactions, currentMonthlyBudget]);
+  const monthlyStats = useMemo(() => ({ ...toStats(monthlyTransactions, currentMonthlyBudget), pendingFixedTotal }), [monthlyTransactions, currentMonthlyBudget, pendingFixedTotal]);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    void Preferences.set({ key: 'fiin_uid', value: uid ?? '' });
+    const bankAccount = accounts.find((a) => a.type === 'bank') || accounts[0];
+    void Preferences.set({ key: 'fiin_default_bank_id', value: bankAccount?.id ?? '' });
+    const cashWallet = accounts.find((a) => a.type === 'cash' || /efectivo|billetera/i.test(a.name));
+    void Preferences.set({ key: 'fiin_cash_wallet_id', value: cashWallet?.id ?? '' });
+  }, [uid, accounts]);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -133,30 +143,16 @@ export function useFinance(uid: string | null) {
     return createTransactionDoc(uid, data);
   }, [uid]);
 
-  const totalWalletBalance = useMemo(
-    () => accounts.reduce((sum, a) => sum + a.balance, 0),
-    [accounts],
-  );
+  const totalWalletBalance = useMemo(() => accounts.reduce((sum, a) => sum + a.balance, 0), [accounts]);
 
-  const removeTransaction = useCallback((id: string, tx?: Pick<Transaction, 'accountId' | 'toAccountId' | 'type' | 'amount'>) => {
+  const removeTransaction = useCallback((id: string, tx?: Pick<Transaction, 'accountId' | 'toAccountId' | 'type' | 'amount' | 'goalId' | 'debtId' | 'recurringExpenseId'>) => {
     if (!uid) throw new Error('Usuario no autenticado');
     return deleteTransactionDoc(uid, id, tx);
   }, [uid]);
 
-  const addAccount = useCallback((data: NewAccount) => {
-    if (!uid) throw new Error('Usuario no autenticado');
-    return createAccount(uid, data);
-  }, [uid]);
-
-  const editAccount = useCallback((id: string, data: Partial<NewAccount>) => {
-    if (!uid) throw new Error('Usuario no autenticado');
-    return updateAccount(uid, id, data);
-  }, [uid]);
-
-  const removeAccount = useCallback((id: string) => {
-    if (!uid) throw new Error('Usuario no autenticado');
-    return deleteAccount(uid, id);
-  }, [uid]);
+  const addAccount = useCallback((data: NewAccount) => uid ? createAccount(uid, data) : Promise.reject(new Error('No auth')), [uid]);
+  const editAccount = useCallback((id: string, data: Partial<NewAccount>) => uid ? updateAccount(uid, id, data) : Promise.reject(new Error('No auth')), [uid]);
+  const removeAccount = useCallback((id: string) => uid ? deleteAccount(uid, id) : Promise.reject(new Error('No auth')), [uid]);
 
   const saveBudget = useCallback(async (data: NewBudget, id?: string) => {
     if (!uid) throw new Error('Usuario no autenticado');
@@ -165,11 +161,10 @@ export function useFinance(uid: string | null) {
     return createBudget(uid, data);
   }, [uid, budgets]);
 
-  return {
+  return { ...goalsDebts, ...recurring,
     loading, accounts, totalWalletBalance, weeklyStats, monthlyStats, weeklyIncome, monthlyIncome, netBalance,
-    annualIncome, annualExpense, annualBalance,
-    currentWeeklyBudget, currentMonthlyBudget,
-    weeklyTransactions, monthlyTransactions, annualTransactions, selectedDate, isCurrentMonth,
+    annualIncome, annualExpense, annualBalance, currentWeeklyBudget, currentMonthlyBudget,
+    weeklyTransactions, monthlyTransactions, annualTransactions, selectedDate, isCurrentMonth, pendingFixedTotal,
     prevMonth, nextMonth, createTransaction, removeTransaction, saveBudget,
     addAccount, editAccount, removeAccount,
   };

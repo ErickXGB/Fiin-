@@ -10,6 +10,7 @@ interface BudgetCardProps {
   stats: PeriodStats;
   transactions: Transaction[];
   categoryLimits?: Record<string, number>;
+  reservedAmount?: number;
   onEditLimit: () => void;
 }
 
@@ -36,10 +37,13 @@ function CatBar({ name, spent, limit }: { name: string; spent: number; limit: nu
   );
 }
 
-export default function BudgetCard({ title, stats, transactions, categoryLimits = {}, onEditLimit }: BudgetCardProps) {
+export default function BudgetCard({ title, stats, transactions, categoryLimits = {}, reservedAmount = 0, onEditLimit }: BudgetCardProps) {
   const [open, setOpen] = useState(false);
   const barColor = stats.isOver ? 'bg-red-500' : stats.isWarning ? 'bg-amber-400' : 'bg-emerald-500';
   const width = Math.min(Math.max(stats.percentage, 0), 100);
+  const reserved = Math.max(reservedAmount, 0);
+  const reservedWidth = stats.limit > 0 ? Math.min((reserved / stats.limit) * 100, Math.max(100 - width, 0)) : 0;
+  const freeRemaining = stats.limit - stats.spent - reserved;
 
   const catSpent = EXPENSE_CATS.reduce<Record<string, number>>((acc, cat) => {
     acc[cat] = transactions
@@ -72,18 +76,28 @@ export default function BudgetCard({ title, stats, transactions, categoryLimits 
         </button>
       </div>
 
-      <div className="mt-5 h-3 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-        <div className={`h-full rounded-full transition-all duration-500 ${barColor}`} style={{ width: `${width}%` }} />
+      <div className="mt-5 flex h-3 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+        <div className={`h-full transition-all duration-500 ${reservedWidth > 0 ? '' : 'rounded-full'} ${barColor}`}
+          style={{ width: `${width}%` }} />
+        {reserved > 0 && reservedWidth > 0 && (
+          <div className="h-full border-r border-dashed border-emerald-500 bg-emerald-500/25 transition-all duration-500 dark:bg-emerald-400/20"
+            style={{ width: `${reservedWidth}%` }} />
+        )}
       </div>
 
       <div className="mt-2.5 flex items-center justify-between gap-3 text-xs">
         <span className={stats.isOver ? 'font-medium text-red-500 dark:text-red-400' : 'text-zinc-500 dark:text-zinc-400'}>
           {Math.round(stats.percentage)}% usado
         </span>
-        <span className={stats.remaining < 0 ? 'font-medium text-red-500 dark:text-red-400' : 'font-medium text-emerald-600 dark:text-emerald-400'}>
-          {stats.remaining < 0 ? 'Excedido ' : 'Disponible '}{formatCurrency(Math.abs(stats.remaining))}
+        <span className={freeRemaining < 0 ? 'font-medium text-red-500 dark:text-red-400' : 'font-medium text-emerald-600 dark:text-emerald-400'}>
+          {freeRemaining < 0 ? 'Excedido ' : 'Disponible '}{formatCurrency(Math.abs(freeRemaining))}
         </span>
       </div>
+      {reserved > 0 && (
+        <p className="mt-1 text-right text-xs text-zinc-500 dark:text-zinc-400">
+          +{formatCurrency(reserved)} apartados en fijos
+        </p>
+      )}
 
       {stats.spent > 0 && (
         <button type="button" onClick={() => setOpen((o) => !o)}

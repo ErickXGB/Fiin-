@@ -2,10 +2,24 @@ package com.erick.fiin;
 
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.graphics.drawable.Icon;
 import android.os.Build;
+import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
 public class FiinQuickTileService extends TileService {
+
+    @Override
+    public void onStartListening() {
+        super.onStartListening();
+        Tile tile = getQsTile();
+        if (tile != null) {
+            tile.setLabel("Gasto Fiin");
+            tile.setIcon(Icon.createWithResource(this, R.drawable.ic_qs_fiin));
+            tile.setState(Tile.STATE_INACTIVE);
+            tile.updateTile();
+        }
+    }
 
     @Override
     public void onClick() {

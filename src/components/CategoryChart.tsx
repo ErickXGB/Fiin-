@@ -1,10 +1,7 @@
 import type { Transaction } from '../types/finance';
 import { formatCurrency } from '../utils/dateUtils';
 
-const COLORS = [
-  '#10b981', '#3b82f6', '#f59e0b', '#ef4444',
-  '#8b5cf6', '#ec4899', '#06b6d4', '#64748b',
-];
+const COLORS = ['#881337', '#BE123C', '#E11D48', '#FB7185', '#FDA4AF', '#4C0519'];
 
 interface CategoryChartProps {
   transactions: Transaction[];

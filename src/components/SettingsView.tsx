@@ -1,10 +1,12 @@
 import { useState, lazy, Suspense } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { useSyncStatus } from '../hooks/useSyncStatus';
 import type { NewBudget } from '../services/financeService';
 import type { Account, Transaction } from '../types/finance';
 import { buildCsv } from '../utils/csv';
 import { getMonthRange } from '../utils/dateUtils';
 import BudgetLimitsSection from './BudgetLimitsSection';
+import BankDetectionCard from './BankDetectionCard';
 
 const AccountsSection = lazy(() => import('./AccountsSection'));
 
@@ -34,6 +36,7 @@ export default function SettingsView(props: SettingsViewProps) {
     saveBudget, onLogout, onAddAccount, onDeleteAccount } = props;
   const [theme, setTheme] = useState<'dark' | 'light'>(() => (localStorage.getItem('theme') as 'dark' | 'light') || 'dark');
   const { online, fromCache } = useSyncStatus(uid);
+  const isAndroidNative = Capacitor.isNativePlatform();
 
   const applyTheme = (next: 'dark' | 'light') => {
     setTheme(next);
@@ -60,7 +63,7 @@ export default function SettingsView(props: SettingsViewProps) {
           {photoURL ? (
             <img src={photoURL} alt={name} className="h-12 w-12 rounded-full" />
           ) : (
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15 text-base font-semibold text-emerald-600 dark:text-emerald-400">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-rose-900/15 text-base font-semibold text-rose-700 dark:text-rose-400">
               {name.charAt(0).toUpperCase()}
             </span>
           )}
@@ -75,6 +78,8 @@ export default function SettingsView(props: SettingsViewProps) {
         </button>
       </section>
 
+      {isAndroidNative && <BankDetectionCard />}
+
       <section className={cardCls}>
         <h2 className={titleCls}>Apariencia</h2>
         <div className="mt-3 grid grid-cols-2 gap-2">
@@ -82,7 +87,7 @@ export default function SettingsView(props: SettingsViewProps) {
             <button key={mode} type="button" onClick={() => applyTheme(mode)}
               className={`h-11 rounded-xl text-sm font-medium transition-colors ${
                 theme === mode
-                  ? 'bg-emerald-500 text-white font-semibold'
+                  ? 'bg-rose-900 hover:bg-rose-800 text-white font-semibold'
                   : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'
               }`}>
               {mode === 'light' ? 'Modo Claro' : 'Modo Oscuro'}
@@ -92,11 +97,8 @@ export default function SettingsView(props: SettingsViewProps) {
       </section>
 
       <BudgetLimitsSection
-        weeklyLimit={weeklyLimit}
-        monthlyLimit={monthlyLimit}
-        selectedDate={selectedDate}
-        weeklyCategoryLimits={weeklyCategoryLimits}
-        monthlyCategoryLimits={monthlyCategoryLimits}
+        weeklyLimit={weeklyLimit} monthlyLimit={monthlyLimit} selectedDate={selectedDate}
+        weeklyCategoryLimits={weeklyCategoryLimits} monthlyCategoryLimits={monthlyCategoryLimits}
         saveBudget={saveBudget}
       />
 
@@ -112,7 +114,7 @@ export default function SettingsView(props: SettingsViewProps) {
       <section className={cardCls}>
         <h2 className={titleCls}>Estado de sincronización</h2>
         <div className="mt-3 flex items-center gap-2">
-          <span className={`h-2.5 w-2.5 rounded-full ${online && !fromCache ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+          <span className={`h-2.5 w-2.5 rounded-full ${online && !fromCache ? 'bg-rose-900' : 'bg-amber-500'}`} />
           <p className="text-sm text-zinc-700 dark:text-zinc-300">
             {online && !fromCache ? 'En línea · sincronizado' : 'Caché local · sin conexión'}
           </p>

@@ -4,11 +4,6 @@ import TransactionList from './TransactionList';
 import type { Account, Transaction } from '../types/finance';
 import { formatCurrency } from '../utils/dateUtils';
 
-type Filter = 'all' | 'expense' | 'income';
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'all', label: 'Todos' }, { id: 'expense', label: 'Gastos' }, { id: 'income', label: 'Ingresos' },
-];
-
 const formatMonth = (key: string) => {
   const [y, m] = key.split('-').map(Number);
   const s = new Date(y, m - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
@@ -23,14 +18,14 @@ interface AnalysisViewProps {
   onRemove: (id: string) => Promise<void>;
 }
 
+const cardCls = 'rounded-2xl border border-zinc-200/90 bg-white p-5 shadow-sm transition-colors hover:border-rose-900/20 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-rose-800/30';
+
 export default function AnalysisView({
   transactions, annualTransactions = [], accounts = [], year = new Date().getFullYear(), onRemove,
 }: AnalysisViewProps) {
-  const [filter, setFilter] = useState<Filter>('all');
   const [annualOpen, setAnnualOpen] = useState(false);
   const [annualType, setAnnualType] = useState<'expense' | 'income'>('expense');
 
-  const visible = transactions.filter((tx) => filter === 'all' || tx.type === filter);
   const annTxs = annualTransactions.length > 0 ? annualTransactions : transactions;
   const annIncome = annTxs.reduce((sum, tx) => (tx.type === 'income' ? sum + tx.amount : sum), 0);
   const annExpense = annTxs.reduce((sum, tx) => (tx.type === 'expense' ? sum + tx.amount : sum), 0);
@@ -48,38 +43,33 @@ export default function AnalysisView({
       .map(([k, v]) => ({ key: k, label: formatMonth(k), income: v.inc, expense: v.exp, balance: v.inc - v.exp }));
   }, [annTxs]);
 
-  const cardCls = 'rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900';
-
   return (
     <div className="space-y-4">
       <section className={cardCls}>
-        <h2 className="text-sm font-medium text-zinc-500 dark:text-zinc-400">Gastos del mes por categoría</h2>
-        <CategoryChart transactions={visible} type="expense" />
+        <div className="flex items-center gap-2">
+          <span className="h-4 w-1 shrink-0 rounded-full bg-rose-900 dark:bg-rose-500" />
+          <h2 className="text-sm font-medium text-zinc-500 dark:text-zinc-400">Gastos del mes por categoría</h2>
+        </div>
+        <CategoryChart transactions={transactions} type="expense" />
       </section>
 
       <section className={cardCls}>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="h-4 w-1 shrink-0 rounded-full bg-rose-900 dark:bg-rose-500" />
           <h2 className="text-sm font-medium text-zinc-500 dark:text-zinc-400">Movimientos</h2>
-          <div className="flex rounded-xl bg-zinc-100 p-1 text-xs font-medium dark:bg-zinc-800">
-            {FILTERS.map((opt) => (
-              <button key={opt.id} type="button" onClick={() => setFilter(opt.id)}
-                className={`rounded-lg px-2.5 py-1.5 transition-colors ${
-                  filter === opt.id ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-white' : 'text-zinc-500 dark:text-zinc-400'
-                }`}>
-                {opt.label}
-              </button>
-            ))}
-          </div>
         </div>
-        <TransactionList transactions={visible} accounts={accounts} onRemove={onRemove} />
+        <TransactionList transactions={transactions} accounts={accounts} onRemove={onRemove} />
       </section>
 
       <section className={cardCls}>
         <button type="button" onClick={() => setAnnualOpen((o) => !o)}
           className="flex w-full items-center justify-between text-left">
           <div>
-            <h2 className="text-sm font-medium text-zinc-500 dark:text-zinc-400">Balance Anual ({year})</h2>
-            <div className="mt-1 flex items-center gap-3 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="h-4 w-1 shrink-0 rounded-full bg-rose-900 dark:bg-rose-500" />
+              <h2 className="text-sm font-medium text-zinc-500 dark:text-zinc-400">Balance Anual ({year})</h2>
+            </div>
+            <div className="ml-3 mt-1 flex items-center gap-3 text-xs">
               <span className="font-semibold text-emerald-600 dark:text-emerald-400">+{formatCurrency(annIncome)}</span>
               <span className="font-semibold text-red-500 dark:text-red-400">-{formatCurrency(annExpense)}</span>
               <span className={`font-semibold ${annBalance >= 0 ? 'text-zinc-900 dark:text-zinc-100' : 'text-red-500 dark:text-red-400'}`}>

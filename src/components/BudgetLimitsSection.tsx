@@ -64,7 +64,7 @@ export default function BudgetLimitsSection({
         </label>
       </div>
       <button type="button" onClick={() => void saveLimits()} disabled={saving}
-        className="mt-4 h-12 w-full rounded-xl bg-emerald-500 text-sm font-semibold text-white shadow-sm disabled:opacity-40">
+        className="mt-4 h-12 w-full rounded-xl bg-rose-900 text-sm font-semibold text-white shadow-sm hover:bg-rose-800 disabled:opacity-40">
         {saving ? 'Guardando…' : 'Guardar'}
       </button>
       {message && <p className="mt-2 text-center text-xs text-zinc-500 dark:text-zinc-400">{message}</p>}
