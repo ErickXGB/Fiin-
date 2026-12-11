@@ -95,7 +95,6 @@ final class BankNotificationWriter {
                     BankNotificationParser.appendLog(ctx, "ERR Firestore: " + e.getMessage());
                 });
     }
-
     private static String extractCleanNote(String title, String fullText) {
         String note = title == null ? "" : title;
         if (fullText != null && !fullText.isEmpty()) {
@@ -139,7 +138,8 @@ final class BankNotificationWriter {
                 ? "Fiin registró un retiro de $" + formattedAmount + " a tu billetera"
                 : "Fiin registró " + ("income".equals(type) ? "+" : "-") + "$" + formattedAmount + " en " + accountName;
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_stat_fiin)
+                .setColor(android.graphics.Color.parseColor("#881337"))
                 .setContentTitle("Movimiento registrado")
                 .setContentText(message)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)

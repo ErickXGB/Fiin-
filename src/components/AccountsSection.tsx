@@ -76,7 +76,7 @@ export default function AccountsSection({ accounts, totalWalletBalance, onAdd, o
       </div>
 
       <button type="button" onClick={() => void handleAdd()} disabled={saving}
-        className="mt-3 h-11 w-full rounded-xl bg-emerald-500 text-sm font-semibold text-white disabled:opacity-40">
+        className="mt-3 h-11 w-full rounded-xl bg-rose-900 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-40">
         {saving ? 'Guardando…' : '+ Añadir cuenta'}
       </button>
       {msg && <p className="mt-2 text-center text-xs text-zinc-500 dark:text-zinc-400">{msg}</p>}

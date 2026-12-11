@@ -124,7 +124,7 @@ export default function RecurringExpenseModal({
         {error && <p className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-500 dark:text-red-400">{error}</p>}
 
         <button type="submit" disabled={saving || !title.trim() || !(amountValue > 0) || !validDay}
-          className="mt-5 h-12 w-full rounded-2xl bg-emerald-500 text-sm font-semibold text-white shadow-sm active:scale-[0.99] disabled:opacity-40">
+          className="mt-5 h-12 w-full rounded-2xl bg-rose-900 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-rose-800 active:scale-[0.99] disabled:opacity-40">
           {saving ? 'Guardando…' : expense ? 'Guardar cambios' : 'Crear gasto fijo'}
         </button>
       </form>

@@ -43,6 +43,7 @@ export default function BankDetectionCard() {
   const toggleAuto = async (next: boolean) => {
     setAutoEnabled(next);
     await Preferences.set({ key: 'fiin_auto_detect_enabled', value: next ? 'true' : 'false' });
+    if (next) openBankListenerSettings();
   };
 
   const toggleFee = async (next: boolean) => {

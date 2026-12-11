@@ -2,3 +2,6 @@ node_modules
 .env
 .env.*
 dist
+*.jks
+*.keystore
+android/keystore.properties

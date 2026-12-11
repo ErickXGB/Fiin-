@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "314578532235-4gsoaei2u0g5h930a4u5r0vq9ikmu6ro.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.erick.fiin",
+            "certificate_hash": "e4201c0ed3b28e0bfedd7fbbad89b913ca378673"
+          }
+        },
+        {
           "client_id": "314578532235-l4bv3qtqiimm83c89r6v0dpv70iu6l95.apps.googleusercontent.com",
           "client_type": 3
         }

@@ -8,9 +8,7 @@ import { useFinance } from '../hooks/useFinance';
 import { getMonthRange, getWeekRange, formatMonthYear } from '../utils/dateUtils';
 
 const toIso = (date: Date): string =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-    date.getDate(),
-  ).padStart(2, '0')}`;
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 interface DashboardProps {
   uid: string;
@@ -134,7 +132,7 @@ export default function Dashboard({ uid, name, photoURL, onLogout }: DashboardPr
         type="button"
         onClick={() => setModalOpen(true)}
         aria-label="Nueva transacción"
-        className="fixed bottom-6 right-5 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 text-3xl font-light text-neutral-950 shadow-lg shadow-emerald-500/25 active:scale-95"
+        className="fixed bottom-6 right-5 flex h-16 w-16 items-center justify-center rounded-full bg-rose-900 text-3xl font-light text-white shadow-lg shadow-rose-900/25 transition-colors hover:bg-rose-800 active:scale-95"
       >
         +
       </button>

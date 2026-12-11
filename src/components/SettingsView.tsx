@@ -7,6 +7,7 @@ import { buildCsv } from '../utils/csv';
 import { getMonthRange } from '../utils/dateUtils';
 import BudgetLimitsSection from './BudgetLimitsSection';
 import BankDetectionCard from './BankDetectionCard';
+import NotificationSetupCard from './NotificationSetupCard';
 
 const AccountsSection = lazy(() => import('./AccountsSection'));
 
@@ -78,21 +79,29 @@ export default function SettingsView(props: SettingsViewProps) {
         </button>
       </section>
 
-      {isAndroidNative && <BankDetectionCard />}
+      {isAndroidNative && (
+        <>
+          <NotificationSetupCard />
+          <BankDetectionCard />
+        </>
+      )}
 
       <section className={cardCls}>
         <h2 className={titleCls}>Apariencia</h2>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {(['light', 'dark'] as const).map((mode) => (
-            <button key={mode} type="button" onClick={() => applyTheme(mode)}
-              className={`h-11 rounded-xl text-sm font-medium transition-colors ${
-                theme === mode
-                  ? 'bg-rose-900 hover:bg-rose-800 text-white font-semibold'
-                  : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'
-              }`}>
-              {mode === 'light' ? 'Modo Claro' : 'Modo Oscuro'}
-            </button>
-          ))}
+        <div className="mt-3 flex items-center justify-between gap-3 py-1">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">Modo Oscuro</p>
+            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+              {theme === 'dark' ? 'Activado (tema oscuro)' : 'Desactivado (tema claro)'}
+            </p>
+          </div>
+          <button type="button" role="switch" aria-checked={theme === 'dark'} aria-label="Modo Oscuro"
+            onClick={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}
+            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${theme === 'dark' ? 'bg-rose-900' : 'bg-zinc-300 dark:bg-zinc-700'}`}>
+            <span className={`flex h-5 w-5 items-center justify-center rounded-full bg-white text-[10px] font-bold leading-none transition-transform ${theme === 'dark' ? 'translate-x-6 text-rose-900' : 'translate-x-1 text-zinc-500'}`}>
+              {theme === 'dark' ? '✓' : '✕'}
+            </span>
+          </button>
         </div>
       </section>
 
