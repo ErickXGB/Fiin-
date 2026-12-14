@@ -3,6 +3,7 @@ import { ArrowLeftRight } from 'lucide-react';
 import type { Account, Transaction } from '../types/finance';
 import { formatCurrency } from '../utils/dateUtils';
 import { sortTransactions } from '../services/financeService';
+import TransactionDetailOverlay from './TransactionDetailOverlay';
 
 const FILTERS = [
   { id: 'all', label: 'Todos' },
@@ -31,6 +32,7 @@ const weekLabel = (date: string) => {
 
 export default function TransactionList({ transactions, accounts = [], onRemove }: TransactionListProps) {
   const [filter, setFilter] = useState<Filter>('all');
+  const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
   const accMap = Object.fromEntries(accounts.map((a) => [a.id, a.name]));
   const groups = useMemo(() => {
     const expenses = new Map<string, number>();
@@ -79,7 +81,7 @@ export default function TransactionList({ transactions, accounts = [], onRemove 
                   const from = tx.accountId ? accMap[tx.accountId] : '';
                   const to = tx.toAccountId ? accMap[tx.toAccountId] : '';
                   return (
-                    <li key={tx.id} className="flex items-center gap-3 py-3">
+                    <li key={tx.id} onClick={() => setSelectedTx(tx)} className="flex cursor-pointer items-center gap-3 py-3">
                       <div className="min-w-0 flex-1">
                         <p className={`truncate text-sm font-medium ${isTransfer ? 'text-blue-600 dark:text-blue-400' : 'text-zinc-900 dark:text-zinc-100'}`}>
                           {isTransfer ? (
@@ -100,7 +102,7 @@ export default function TransactionList({ transactions, accounts = [], onRemove 
                       <span className={`text-sm font-semibold ${isTransfer ? 'text-blue-600 dark:text-blue-400' : tx.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500 dark:text-red-400'}`}>
                         {isTransfer ? '' : tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
                       </span>
-                      <button type="button" onClick={() => void onRemove(tx.id, tx)}
+                      <button type="button" onClick={(event) => { event.stopPropagation(); void onRemove(tx.id, tx); }}
                         aria-label={`Eliminar ${tx.category}`}
                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xl text-zinc-400 hover:text-red-500 active:bg-zinc-100 dark:text-zinc-500 dark:hover:text-red-400 dark:active:bg-zinc-800">
                         ×
@@ -112,6 +114,14 @@ export default function TransactionList({ transactions, accounts = [], onRemove 
             </div>
           ))}
         </div>
+      )}
+      {selectedTx && (
+        <TransactionDetailOverlay
+          tx={selectedTx}
+          accounts={accounts}
+          onClose={() => setSelectedTx(null)}
+          onDelete={(tx) => onRemove(tx.id, tx)}
+        />
       )}
     </div>
   );

@@ -65,9 +65,10 @@ final class BankNotificationWriter {
         WriteBatch batch = db.batch();
         DocumentReference txRef = db.collection("users").document(uid).collection("transactions").document();
         Map<String, Object> tx = new HashMap<>();
+        SharedPreferences prefs = ctx.getSharedPreferences(BankNotificationParser.PREFS_NAME, Context.MODE_PRIVATE);
         tx.put("type", type);
         tx.put("amount", amount);
-        tx.put("category", BankNotificationParser.detectCategory(fullText, type));
+        tx.put("category", "income".equals(type) ? "Salario" : BankNotificationListener.detectCategory(fullText, prefs));
         tx.put("date", today);
         String note = extractCleanNote(title, fullText);
         if (interbankFee) note += " (+$0.41 comisión interbancaria)";
@@ -86,7 +87,6 @@ final class BankNotificationWriter {
                 })
                 .addOnFailureListener(e -> {
                     Log.e(TAG, "Error guardando transacción detectada", e);
-                    SharedPreferences prefs = ctx.getSharedPreferences(BankNotificationParser.PREFS_NAME, Context.MODE_PRIVATE);
                     String fingerprint = type + "_" + String.format(Locale.US, "%.2f", amount);
                     if (fingerprint.equals(prefs.getString(BankNotificationParser.PREF_LAST_TX_FINGERPRINT, ""))) {
                         prefs.edit().remove(BankNotificationParser.PREF_LAST_TX_FINGERPRINT)

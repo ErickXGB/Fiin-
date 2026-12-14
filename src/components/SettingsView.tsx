@@ -7,6 +7,7 @@ import { buildCsv } from '../utils/csv';
 import { getMonthRange } from '../utils/dateUtils';
 import BudgetLimitsSection from './BudgetLimitsSection';
 import BankDetectionCard from './BankDetectionCard';
+import MerchantRulesCard from './MerchantRulesCard';
 import NotificationSetupCard from './NotificationSetupCard';
 
 const AccountsSection = lazy(() => import('./AccountsSection'));
@@ -85,6 +86,8 @@ export default function SettingsView(props: SettingsViewProps) {
           <BankDetectionCard />
         </>
       )}
+
+      <MerchantRulesCard />
 
       <section className={cardCls}>
         <h2 className={titleCls}>Apariencia</h2>
