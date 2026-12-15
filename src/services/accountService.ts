@@ -43,6 +43,11 @@ export async function ensureDefaultAccount(uid: string): Promise<void> {
   }
 }
 
+export async function listAccounts(uid: string): Promise<Account[]> {
+  const snap = await getDocs(accountsCol(uid));
+  return snap.docs.map((d) => toModel<Account>(d));
+}
+
 export async function createAccount(uid: string, data: NewAccount): Promise<string> {
   const ref = await addDoc(accountsCol(uid), data);
   return ref.id;

@@ -9,11 +9,12 @@ import BudgetLimitsSection from './BudgetLimitsSection';
 import BankDetectionCard from './BankDetectionCard';
 import MerchantRulesCard from './MerchantRulesCard';
 import NotificationSetupCard from './NotificationSetupCard';
+import OnboardingGuide from './OnboardingGuide';
+import { completeOnboarding } from '../services/onboardingService';
 
 const AccountsSection = lazy(() => import('./AccountsSection'));
 
-const toIso = (d: Date): string =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const toIso = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 const cardCls = 'rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900';
 const titleCls = 'text-sm font-medium text-zinc-500 dark:text-zinc-400';
@@ -39,12 +40,12 @@ export default function SettingsView(props: SettingsViewProps) {
   const [theme, setTheme] = useState<'dark' | 'light'>(() => (localStorage.getItem('theme') as 'dark' | 'light') || 'dark');
   const { online, fromCache } = useSyncStatus(uid);
   const isAndroidNative = Capacitor.isNativePlatform();
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const applyTheme = (next: 'dark' | 'light') => {
     setTheme(next);
     localStorage.setItem('theme', next);
-    if (next === 'dark') document.documentElement.classList.add('dark');
-    else document.documentElement.classList.remove('dark');
+    document.documentElement.classList.toggle('dark', next === 'dark');
   };
 
   const exportCsv = () => {
@@ -74,8 +75,9 @@ export default function SettingsView(props: SettingsViewProps) {
             <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{email}</p>
           </div>
         </div>
+        <button type="button" onClick={() => setGuideOpen(true)} className="mt-3 h-10 w-full rounded-xl bg-rose-900 text-xs font-semibold text-white hover:bg-rose-800">Ver guía de uso</button>
         <button type="button" onClick={() => void onLogout()}
-          className="mt-4 h-11 w-full rounded-xl bg-red-500/10 text-sm font-medium text-red-600 dark:text-red-400 active:bg-red-500/20">
+          className="mt-2 h-11 w-full rounded-xl bg-red-500/10 text-sm font-medium text-red-600 dark:text-red-400 active:bg-red-500/20">
           Cerrar sesión
         </button>
       </section>
@@ -137,6 +139,11 @@ export default function SettingsView(props: SettingsViewProps) {
         <AccountsSection accounts={accounts} totalWalletBalance={totalWalletBalance}
           onAdd={onAddAccount} onDelete={onDeleteAccount} />
       </Suspense>
+
+      {guideOpen && (
+        <OnboardingGuide uid={uid} mode="full"
+          onComplete={async () => { await completeOnboarding(uid); setGuideOpen(false); }} />
+      )}
     </div>
   );
 }
