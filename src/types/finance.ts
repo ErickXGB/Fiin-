@@ -26,6 +26,8 @@ export interface Account {
   id: string;
   name: string;
   type: 'cash' | 'bank';
+  /** Subtipo de cuenta bancaria; si falta se asume 'bank'. */
+  kind?: 'bank' | 'savings' | 'card';
   balance: number;
   color?: string;
 }

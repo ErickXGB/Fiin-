@@ -13,18 +13,18 @@ interface OnboardingGuideProps {
 type Step = { title: string; body: string; permissions?: boolean; theme?: boolean };
 
 const BANK_STEP: Step = {
-  title: 'Lectura automática bancaria',
-  body: 'Activa la lectura de notificaciones de Produbanco, Google Wallet/Pay, Deuna y Payphone. Fiin detecta consumos, retiros de cajero a Billetera y aplica la comisión interbancaria de $0.41. Usa los botones para conceder acceso a notificaciones y quitar la restricción de batería.',
+  title: 'Lectura automática de notificaciones bancarias',
+  body: 'Activa el acceso a notificaciones para que Fiin detecte consumos y transferencias desde tus apps bancarias. Usa los botones para conceder acceso y quitar la restricción de batería.',
   permissions: true,
 };
 
 const STEPS: Step[] = [
-  { title: 'Cuentas y saldos iniciales', body: 'Activa tus cuentas rápidas o agrega otro banco con su saldo inicial. Solo se guardan las cuentas nuevas.' },
+  { title: 'Cuentas y saldos iniciales', body: 'Billetera (Efectivo) ya está incluida con su saldo inicial. Si quieres, añade tu banco con nombre, tipo y saldo.' },
   { title: 'Botón + con voz y cámara', body: 'Usa el Speed Dial del botón + para registrar un movimiento manual, dictar una nota de voz o escanear una factura o recibo con la cámara.' },
-  { title: 'Movimientos por semana', body: 'En Movimientos verás los gastos agrupados por semana y ordenados por hora. Toca cualquier fila para abrir la vista previa expandida con fondo desenfocado.' },
-  { title: 'Plan y metas', body: 'Define límites mensuales y metas de presupuesto por categoría para controlar tu plan.' },
+  { title: 'Movimientos y transferencias', body: 'En Movimientos verás los gastos agrupados por semana y ordenados por hora. Las transferencias entre tus cuentas propias (por ejemplo, de un banco a otro o de un banco a la Billetera) solo mueven saldo: no cuentan como gasto ni ingreso del mes.' },
+  { title: 'Plan, metas y cuentas', body: 'Define límites mensuales y metas de presupuesto por categoría. Si te equivocaste al registrar una cuenta, puedes editar su nombre o corregir su saldo desde Configuración en cualquier momento.' },
   BANK_STEP,
-  { title: 'Comercios y apariencia', body: 'Fiin limpia automáticamente los nombres de comercios como ALESSA o The Smart Roll. También puedes cambiar entre Modo Oscuro y Modo Claro.', theme: true },
+  { title: 'Comercios y apariencia', body: 'Fiin limpia automáticamente los nombres de comercios para que tus movimientos sean más legibles. También puedes cambiar entre Modo Oscuro y Modo Claro.', theme: true },
 ];
 
 const native = () => (window as unknown as {

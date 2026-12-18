@@ -136,7 +136,7 @@ export default function SettingsView(props: SettingsViewProps) {
       </section>
 
       <Suspense fallback={null}>
-        <AccountsSection accounts={accounts} totalWalletBalance={totalWalletBalance}
+        <AccountsSection uid={uid} accounts={accounts} totalWalletBalance={totalWalletBalance}
           onAdd={onAddAccount} onDelete={onDeleteAccount} />
       </Suspense>
 
